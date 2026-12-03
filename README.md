@@ -300,6 +300,7 @@ runtime:
 `cpu` 不注册 EP。`backend: mnn` 使用 `.mnn` 模型，默认构建已包含 MNN 后端；
 依赖自动获取，也可用 `MNN_ROOT` 指定，其 `runtime.provider` 仅支持 `auto` 或 `cpu`。
 benchmark 的 `--provider` 参数仍只针对 ONNX backend，默认 `auto`。
+K3 会为使用 `com.spacemit.cpu` 算子的 ONNX 模型加载 ORT 的 `libonnxruntime_spacemit_cpu_ops.so`；标准 ONNX 模型无需此库。
 可选的 `threads` 必须为正整数，默认 `1`；ONNX CPU 后端用作 intra-op 线程数，
 SpaceMIT EP 用作请求线程数，MNN CPU 后端用作推理线程数。
 `threads` 本身不绑核。ONNX CPU 后端的 worker 默认继承创建会话那个线程的 CPU 集合和

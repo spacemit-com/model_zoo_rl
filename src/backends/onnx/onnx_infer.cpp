@@ -683,8 +683,24 @@ bool OnnxRuntimeClass::ImpClass::Init(
             << std::endl;
 
         const auto threads_before = ProcessThreadIds();
-        auto next_session =
-            std::make_unique<Ort::Session>(env, model_file.c_str(), *next_options);
+        auto open_session = [&]() {
+            return std::make_unique<Ort::Session>(env, model_file.c_str(), *next_options);
+        };
+#if defined(cpu_rv64) || defined(__riscv)
+        std::unique_ptr<Ort::Session> next_session;
+        try {
+            next_session = open_session();
+        } catch (const Ort::Exception& e) {
+            const std::string error(e.what());
+            if (error.find("com.spacemit.cpu:") == std::string::npos ||
+                error.find("is not a registered function/op") == std::string::npos) throw;
+            // Only models importing this domain require the optional ORT CPU kernels.
+            next_options->RegisterCustomOpsLibrary("libonnxruntime_spacemit_cpu_ops.so");
+            next_session = open_session();
+        }
+#else
+        auto next_session = open_session();
+#endif
         omp.runtime_info_.worker_threads = DescribeNewThreads(threads_before,
             cpu_affinity_applied ? affinity_cpus : std::set<int>{});
         std::cout << "[ONNX Runtime] 模型加载成功, worker threads="
