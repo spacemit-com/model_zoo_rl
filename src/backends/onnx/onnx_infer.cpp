@@ -683,8 +683,28 @@ bool OnnxRuntimeClass::ImpClass::Init(
             << std::endl;
 
         const auto threads_before = ProcessThreadIds();
-        auto next_session =
-            std::make_unique<Ort::Session>(env, model_file.c_str(), *next_options);
+        auto open_session = [&]() {
+            return std::make_unique<Ort::Session>(env, model_file.c_str(), *next_options);
+        };
+#if defined(cpu_rv64) || defined(__riscv)
+        std::unique_ptr<Ort::Session> next_session;
+        try {
+            next_session = open_session();
+        } catch (const Ort::Exception &initial) {
+            if (initial.GetOrtErrorCode() == ORT_NO_SUCHFILE ||
+                initial.GetOrtErrorCode() == ORT_INVALID_PROTOBUF) throw;
+            constexpr char kCpuOps[] = "libonnxruntime_spacemit_cpu_ops.so";
+            try {
+                next_options->RegisterCustomOpsLibrary(kCpuOps);
+                next_session = open_session();
+            } catch (const Ort::Exception &retry) {
+                throw std::runtime_error("Failed to load " + model_file + ": " + initial.what() +
+                    "; retry with " + kCpuOps + ": " + retry.what());
+            }
+        }
+#else
+        auto next_session = open_session();
+#endif
         omp.runtime_info_.worker_threads = DescribeNewThreads(threads_before,
             cpu_affinity_applied ? affinity_cpus : std::set<int>{});
         std::cout << "[ONNX Runtime] 模型加载成功, worker threads="
