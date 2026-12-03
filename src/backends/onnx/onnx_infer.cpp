@@ -690,13 +690,17 @@ bool OnnxRuntimeClass::ImpClass::Init(
         std::unique_ptr<Ort::Session> next_session;
         try {
             next_session = open_session();
-        } catch (const Ort::Exception& e) {
-            const std::string error(e.what());
-            if (error.find("com.spacemit.cpu:") == std::string::npos ||
-                error.find("is not a registered function/op") == std::string::npos) throw;
-            // Only models importing this domain require the optional ORT CPU kernels.
-            next_options->RegisterCustomOpsLibrary("libonnxruntime_spacemit_cpu_ops.so");
-            next_session = open_session();
+        } catch (const Ort::Exception &initial) {
+            if (initial.GetOrtErrorCode() == ORT_NO_SUCHFILE ||
+                initial.GetOrtErrorCode() == ORT_INVALID_PROTOBUF) throw;
+            constexpr char kCpuOps[] = "libonnxruntime_spacemit_cpu_ops.so";
+            try {
+                next_options->RegisterCustomOpsLibrary(kCpuOps);
+                next_session = open_session();
+            } catch (const Ort::Exception &retry) {
+                throw std::runtime_error("Failed to load " + model_file + ": " + initial.what() +
+                    "; retry with " + kCpuOps + ": " + retry.what());
+            }
         }
 #else
         auto next_session = open_session();
