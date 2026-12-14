@@ -28,16 +28,27 @@ endfunction()
 
 function(_mnn_check_rvv result)
     include(CheckCXXSourceCompiles)
+    # Keep caller check settings out of this probe, including cache entries.
+    set(CMAKE_REQUIRED_DEFINITIONS "")
+    set(CMAKE_REQUIRED_INCLUDES "")
+    set(CMAKE_REQUIRED_LIBRARIES "")
+    set(CMAKE_REQUIRED_LINK_OPTIONS "")
+    set(CMAKE_REQUIRED_LINK_DIRECTORIES "")
     # MNN strips the IME2 extension from its standard RVV objects.
     string(REPLACE "_xsmtvdotii" "" _mnn_rvv_march "${MNN_RVV_MARCH}")
     set(CMAKE_REQUIRED_FLAGS "-march=${_mnn_rvv_march} -mabi=lp64d")
     set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+    set(CMAKE_TRY_COMPILE_CONFIGURATION Release)
+    # The MNN sub-build receives the common compiler flags and initializes its
+    # own Release flags. Ignore the parent project's per-config overrides here.
+    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE_INIT}")
     # The ISA can change when reconfiguring the same build directory.
     unset(_mnn_rvv_supported CACHE)
     # MNNAsyQuantFunc.cpp uses the rounding-mode intrinsic. Compilers can
     # accept the ISA flags while still lacking this RVV API.
     check_cxx_source_compiles([=[
         #include <riscv_vector.h>
+        void quantize(int32_t* dst, const float* src, size_t count);
         void quantize(int32_t* dst, const float* src, size_t count) {
             const size_t vl = __riscv_vsetvl_e32m4(count);
             const vfloat32m4_t values = __riscv_vle32_v_f32m4(src, vl);
@@ -90,8 +101,12 @@ if(NOT MNN_LIB)
     # Keep the selected mode separate from the bool passed to the MNN build.
     string(TOUPPER "${MNN_USE_RVV}" _mnn_rvv_mode)
     set(_mnn_use_rvv OFF)
-    if(MNN_USE_RVV AND NOT _mnn_rvv_mode STREQUAL "AUTO")
+    if(_mnn_rvv_mode MATCHES "^(ON|TRUE|YES|Y|1)$")
         set(_mnn_use_rvv ON)
+    elseif(MNN_USE_RVV AND NOT _mnn_rvv_mode STREQUAL "AUTO")
+        # Keep CMake's false constants valid and reject unrecognized true values.
+        message(FATAL_ERROR
+            "Invalid MNN_USE_RVV value '${MNN_USE_RVV}'. Expected AUTO, ON, OFF, or a CMake boolean alias.")
     endif()
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv" AND (_mnn_rvv_mode STREQUAL "AUTO" OR _mnn_use_rvv))
         _mnn_check_rvv(_mnn_rvv_supported)

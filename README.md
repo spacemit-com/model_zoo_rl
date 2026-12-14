@@ -63,7 +63,8 @@ mm
 采用 CPU 后端、单一动态库和线程池。`MNN_USE_RVV` 默认是 `AUTO`。riscv64 上，每次配置
 都会用 `MNN_RVV_MARCH`（默认 `rv64gcv_zvfh`）试编 MNN 的 RVV intrinsic，根据结果选择
 RVV 或通用 CPU 后端。显式设置 `ON` 且编译器不支持时，配置阶段会报错。设置 `OFF` 时使用
-通用 CPU 后端。旧构建目录可用 `mm -DMNN_USE_RVV=AUTO` 恢复自动探测。
+通用 CPU 后端。兼容 `TRUE` / `FALSE`、`YES` / `NO` 和 `1` / `0` 等 CMake 布尔写法，未知值会报错。
+旧构建目录可用 `mm -DMNN_USE_RVV=AUTO` 恢复自动探测。
 依赖编译并发数由 `MNN_BUILD_JOBS` 设置，默认 4。
 交叉编译会传递 SDK 的工具链、编译器和 sysroot。
 
