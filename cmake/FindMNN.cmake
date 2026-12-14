@@ -26,6 +26,28 @@ function(_mnn_find_root root out_inc out_lib)
     unset(_mnn_lib CACHE)
 endfunction()
 
+function(_mnn_check_rvv result)
+    include(CheckCXXSourceCompiles)
+    # MNN strips the IME2 extension from its standard RVV objects.
+    string(REPLACE "_xsmtvdotii" "" _mnn_rvv_march "${MNN_RVV_MARCH}")
+    set(CMAKE_REQUIRED_FLAGS "-march=${_mnn_rvv_march} -mabi=lp64d")
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+    # The ISA can change when reconfiguring the same build directory.
+    unset(_mnn_rvv_supported CACHE)
+    # MNNAsyQuantFunc.cpp uses the rounding-mode intrinsic. Compilers can
+    # accept the ISA flags while still lacking this RVV API.
+    check_cxx_source_compiles([=[
+        #include <riscv_vector.h>
+        void quantize(int32_t* dst, const float* src, size_t count) {
+            const size_t vl = __riscv_vsetvl_e32m4(count);
+            const vfloat32m4_t values = __riscv_vle32_v_f32m4(src, vl);
+            const vint32m4_t rounded = __riscv_vfcvt_x_f_v_i32m4_rm(values, 0, vl);
+            __riscv_vse32_v_i32m4(dst, rounded, vl);
+        }
+    ]=] _mnn_rvv_supported)
+    set(${result} "${_mnn_rvv_supported}" PARENT_SCOPE)
+endfunction()
+
 # Search headers and library together so different installations are not mixed.
 unset(MNN_INCLUDE_DIR CACHE)
 unset(MNN_LIB CACHE)
@@ -56,12 +78,20 @@ if(NOT MNN_LIB)
        NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64|riscv64|riscv)$")
         message(FATAL_ERROR "MNN automatic build supports Linux x86_64/riscv64; set MNN_ROOT for this platform")
     endif()
-    set(_mnn_rvv_default OFF)
-    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv")
-        set(_mnn_rvv_default ON)
-    endif()
-    option(MNN_USE_RVV "Enable RVV in the automatically built MNN runtime" ${_mnn_rvv_default})
     set(MNN_RVV_MARCH "rv64gcv_zvfh" CACHE STRING "ISA for MNN RVV kernels")
+    set(_mnn_rvv_default OFF)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv" AND (NOT DEFINED MNN_USE_RVV OR MNN_USE_RVV))
+        _mnn_check_rvv(_mnn_rvv_default)
+        if(NOT _mnn_rvv_default)
+            if(MNN_USE_RVV)
+                message(FATAL_ERROR
+                    "MNN_USE_RVV=ON requires ${MNN_RVV_MARCH} and the MNN RVV intrinsics. "
+                    "Use a compatible compiler or set MNN_USE_RVV=OFF.")
+            endif()
+            message(STATUS "MNN RVV unavailable with this compiler. Building the generic CPU backend.")
+        endif()
+    endif()
+    option(MNN_USE_RVV "Enable RVV in the automatically built MNN runtime" "${_mnn_rvv_default}")
     set(MNN_BUILD_JOBS 4 CACHE STRING "Parallel jobs for the MNN dependency build")
     if(NOT MNN_BUILD_JOBS MATCHES "^[1-9][0-9]*$")
         message(FATAL_ERROR "MNN_BUILD_JOBS must be a positive integer")
