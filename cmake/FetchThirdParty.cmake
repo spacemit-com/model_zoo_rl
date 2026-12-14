@@ -106,7 +106,8 @@ function(fetch_thirdparty)
         execute_process(COMMAND git init -q "${_dir}"
                         WORKING_DIRECTORY "${_FETCH_TP_CACHE_ROOT}" RESULT_VARIABLE _res)
         if(_res EQUAL 0)
-          execute_process(COMMAND git remote add origin "${ARG_GIT_REPO}"
+          # An interrupted fetch can leave the repository and origin in place.
+          execute_process(COMMAND git config --local --replace-all remote.origin.url "${ARG_GIT_REPO}"
                           WORKING_DIRECTORY "${_dir}" RESULT_VARIABLE _res)
         endif()
         if(_res EQUAL 0)
