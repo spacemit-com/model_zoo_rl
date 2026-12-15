@@ -60,8 +60,12 @@ mm
 
 自动构建使用 MNN 3.6.1，固定提交 `bef71b9756a2c77549eddbe33eb97290e3b16602`，
 支持 Linux x86_64 和 riscv64；源码由两种架构共享，编译结果按架构、工具链和选项分目录缓存。
-采用 CPU 后端、单一动态库和线程池；riscv64 默认开启 RVV，ISA 为 `rv64gcv_zvfh`，
-可用 `MNN_USE_RVV`、`MNN_RVV_MARCH` 调整。依赖编译并发数由 `MNN_BUILD_JOBS` 设置，默认 4。
+采用 CPU 后端、单一动态库和线程池。`MNN_USE_RVV` 默认是 `AUTO`。riscv64 上，每次配置
+都会用 `MNN_RVV_MARCH`（默认 `rv64gcv_zvfh`）试编 MNN 的 RVV intrinsic，根据结果选择
+RVV 或通用 CPU 后端。显式设置 `ON` 且编译器不支持时，配置阶段会报错。设置 `OFF` 时使用
+通用 CPU 后端。兼容 `TRUE` / `FALSE`、`YES` / `NO` 和 `1` / `0` 等 CMake 布尔写法，未知值会报错。
+旧构建目录可用 `mm -DMNN_USE_RVV=AUTO` 恢复自动探测。
+依赖编译并发数由 `MNN_BUILD_JOBS` 设置，默认 4。
 交叉编译会传递 SDK 的工具链、编译器和 sysroot。
 
 环境变量 `SROBOTIS_THIRDPARTY_CACHE` 可修改公共缓存根目录。
