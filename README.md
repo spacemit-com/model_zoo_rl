@@ -368,7 +368,7 @@ clip_actions: 100
 ## 常见问题
 
 **Q：运行时报 `配置文件不存在`？**
-确认 `robot` 参数与 `application/native/` 下的目录名对应：宇树系列传 `g1`/`go1`/`h1_2`/`r1`，其余传 `asimov`/`tinker`/`qinglong`/`tiangong`。
+确认 `robot` 参数与 `application/native/` 下的目录名对应：G1 传 `g1`，灵龙传 `linglong`，天工传 `tiangong`。
 
 **Q：ONNX Runtime 找不到？**
 确认已安装 ONNX Runtime 并放置在 `/usr` 或 `/usr/local` 下，或设置 `ONNXRUNTIME_ROOT` 环境变量指向安装目录。
