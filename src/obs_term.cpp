@@ -26,6 +26,10 @@ void ObsTermCalculator::Init(const ObsTermConfig &config,
     phase_time_ = 0.0f;
 }
 
+bool ObsTermCalculator::IsFixedAction(int i) const {
+    return i >= 0 && i < static_cast<int>(cfg_.fixed_actions.size()) && cfg_.fixed_actions[i];
+}
+
 int ObsTermCalculator::JointCount() const {
     if (!joint_index_.empty())
         return static_cast<int>(joint_index_.size());
@@ -138,7 +142,7 @@ void ObsTermCalculator::FillTermValues(const std::string &term,
         for (int i = 0; i < n; ++i) {
             const int j = JointAt(i);
             float value = 0.0f;
-            if (j >= 0 && j < static_cast<int>(joint_pos.size())) {
+            if (!IsFixedAction(i) && j >= 0 && j < static_cast<int>(joint_pos.size())) {
                 if (cfg_.dof_pos_subtract_default && j < static_cast<int>(default_pos_.size())) {
                     value =
                         static_cast<float>((joint_pos[j] - default_pos_[j]) * cfg_.dof_pos_scale);
@@ -156,7 +160,7 @@ void ObsTermCalculator::FillTermValues(const std::string &term,
         for (int i = 0; i < n; ++i) {
             const int j = JointAt(i);
             float value = 0.0f;
-            if (j >= 0 && j < static_cast<int>(joint_vel.size())) {
+            if (!IsFixedAction(i) && j >= 0 && j < static_cast<int>(joint_vel.size())) {
                 value = static_cast<float>(joint_vel[j] * cfg_.dof_vel_scale);
             }
             out[i] = value;
@@ -166,8 +170,8 @@ void ObsTermCalculator::FillTermValues(const std::string &term,
 
     if (term == "last_action") {
         for (int i = 0; i < action_dim_; ++i) {
-            out[i] = (i < static_cast<int>(last_action.size())) ? static_cast<float>(last_action[i])
-                                                                : 0.0f;
+            const bool valid = !IsFixedAction(i) && i < static_cast<int>(last_action.size());
+            out[i] = valid ? static_cast<float>(last_action[i]) : 0.0f;
         }
         return;
     }

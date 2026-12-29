@@ -1001,6 +1001,13 @@ void PolicyExecutor::Init(const PolicyExecutorConfig &cfg) {
     tc.gait_left_ratio = cfg.gait_left_ratio;
     tc.gait_right_ratio = cfg.gait_right_ratio;
     tc.motion_length = cfg.motion_length;
+    if (cfg.mask_fixed_joints) {
+        tc.fixed_actions.resize(static_cast<size_t>(impl_->action_dim));
+        for (size_t i = 0; i < tc.fixed_actions.size(); ++i) {
+            const size_t scale_index = cfg.action_scale.size() == 1 ? 0 : i;
+            tc.fixed_actions[i] = cfg.action_scale[scale_index] == 0.0;
+        }
+    }
     impl_->term_calc.Init(tc, cfg.rl_default_pos, cfg.action_joint_index, impl_->action_dim);
 
     // 初始化自定义标量

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(rl LANGUAGES CXX)
+include(CTest)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -145,6 +146,18 @@ endif()
 # ============================================================================
 
 if(BUILD_EXAMPLES)
+    add_executable(test_obs_term_action_mask example/test_obs_term_action_mask.cpp)
+    target_link_libraries(test_obs_term_action_mask PRIVATE rl)
+    target_include_directories(test_obs_term_action_mask PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    set_target_properties(test_obs_term_action_mask PROPERTIES
+        BUILD_RPATH_USE_ORIGIN ON
+    )
+    if(BUILD_TESTING)
+        add_test(NAME obs_term_action_mask COMMAND test_obs_term_action_mask)
+    endif()
+
     add_executable(test_policy_executor example/test_policy_executor.cpp)
     target_link_libraries(test_policy_executor PRIVATE rl)
     target_compile_options(test_policy_executor PRIVATE -UNDEBUG)

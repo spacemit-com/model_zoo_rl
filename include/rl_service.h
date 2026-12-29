@@ -239,6 +239,8 @@ struct PolicyExecutorConfig {
     double euler_angle_scale = 1.0;
     std::array<double, 3> command_scale = {1.0, 1.0, 1.0};
     bool dof_pos_subtract_default = true;
+    /// 将 action_scale 为 0 的关节在 dof_pos、dof_vel、last_action 中置零
+    bool mask_fixed_joints = false;
 
     // ---- phase / gait_phase 参数 ----
     double phase_period = 1.0;

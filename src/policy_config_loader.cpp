@@ -231,6 +231,7 @@ LoadedPolicyConfig LoadPolicyConfigFromYaml(const std::string &yaml_path,
         out.exec_cfg.dof_vel_scale = NodeAs(obs["dof_vel_scale"], 1.0);
         out.exec_cfg.euler_angle_scale = NodeAs(obs["euler_angle_scale"], 1.0);
         out.exec_cfg.dof_pos_subtract_default = NodeAs(obs["dof_pos_subtract_default"], true);
+        out.exec_cfg.mask_fixed_joints = NodeAs(obs["mask_fixed_joints"], false);
         out.exec_cfg.phase_period = NodeAs(obs["phase_period"], 1.0);
         out.exec_cfg.strict_obs_dim_check = NodeAs(obs["strict_dim_check"], true);
 

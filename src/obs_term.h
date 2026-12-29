@@ -39,6 +39,7 @@ struct ObsTermConfig {
     double gait_left_ratio = 0.5;
     double gait_right_ratio = 0.5;
     double motion_length = 0.0;
+    std::vector<bool> fixed_actions;  ///< 按动作下标标记需要置零的关节，空表示不屏蔽
 };
 
 class ObsTermCalculator {
@@ -83,6 +84,7 @@ public:
 private:
     int JointCount() const;
     int JointAt(int i) const;
+    bool IsFixedAction(int i) const;
 
     ObsTermConfig cfg_;
     std::vector<double> default_pos_;
